@@ -280,7 +280,6 @@ export class MMPayService {
             return;
         }
         this.mmpay = new MMPaySDK('pk_test_123', {
-            baseUrl:  'https://xxx.myanmyanpay.com', // Sign up with us and ask our tea
             merchantName: 'Test Shop',
             design: {
                 mode: 'light-translucent', // dark | dark-translucent | light | light-translucent
@@ -344,7 +343,6 @@ export const useMMPay = () => {
     }
 
     mmpayRef.current = new MMPaySDK('pk_test_123', {
-        baseUrl: 'https://xxx.myanmyanpay.com',
         merchantName: 'Test Shop',
         design: {
             mode: 'dark-translucent', // dark | dark-translucent | light | light-translucent
