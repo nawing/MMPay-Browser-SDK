@@ -62,7 +62,7 @@ Payment status is pushed over a WebSocket, so the success screen appears about a
 
 While the shopper has an order that is not paid, cancelled or expired, `showPaymentModal()` does not create another one. It shows the unfinished order again, also after a page reload or when called with a different `orderId`, and the `created` event carries the `orderId` of the order that is actually on screen. A new order is created once the previous one is finished or the shopper stops it.
 
-A manual test page is in `test/index.html` (run `npm run build` first). It has a built-in mock API, so it works without a server.
+You can try this in the demo playground, see [Run the demo](#run-the-demo).
 
 If your site sends a Content-Security-Policy header, allow:
 
@@ -74,6 +74,26 @@ If your site sends a Content-Security-Policy header, allow:
 | `style-src` / `font-src` | `https://fonts.googleapis.com` / `https://fonts.gstatic.com` (Burmese font) |
 
 The modal renders inside a shadow root and no longer uses inline event handlers or global functions on `window`.
+
+---
+
+## Run the demo
+
+The repo includes a playground at `test/index.html`. In it you can pick the theme, card style, button colour and language, see the matching code for HTML, React or Vue with a Copy button, and run a real payment test against the built SDK.
+
+```bash
+npm install
+npm run build   # builds ./dist/mmpay-sdk.js, which the demo loads
+npm run serve   # serves the repo at http://localhost:5173
+```
+
+Open **http://localhost:5173/test/**, then:
+
+1. **Real test:** enter your `pk_test_` publishable key under *Connection* and press **▶ Run test**. Sandbox keys work from `http://localhost`. Live `pk_live_` keys only work on an HTTPS origin in your whitelist, so use a test key here. The log shows each HTTP call and WebSocket message, so you can see the status arrive in real time.
+2. **No server:** tick *Mock API*. Requests stay in the page, and the *Paid / Failed / Expired / Cancelled* buttons set the order status.
+3. **Spam test (5×)** calls `showPaymentModal()` five times with new order IDs. Only one order should be created. **Reload** checks that an unfinished order reopens on its own.
+
+After changing anything in `src/`, run `npm run build` again and reload the page. Open the demo through `npm run serve`, not by double-clicking the file: from `file://` the WebSocket is refused and the SDK falls back to polling.
 
 ---
 
