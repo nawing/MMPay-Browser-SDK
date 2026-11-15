@@ -13,7 +13,7 @@ Embed the following `<script>` tag into the `<head>` or before the closing `</bo
 **Implementation**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/mmpay-browser-sdk@latest/dist/mmpay-sdk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mmpay/browser@latest/dist/mmpay-sdk.js"></script>
 ```
 
 ---
