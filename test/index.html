@@ -3,220 +3,227 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MMPay Browser SDK test page</title>
-  <!-- Paths below resolve from the SDK folder, so the build is imported as ./dist/mmpay-sdk.js -->
+  <title>MMPay SDK Playground</title>
+  <!-- Paths resolve from the SDK folder, so the build is loaded as ./dist/mmpay-sdk.js -->
   <base href="../">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
-    :root { color-scheme: light dark; }
-    body { margin: 0; padding: 24px 16px 64px; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f4f7; color: #1d1d1f; }
-    main { max-width: 760px; margin: 0 auto; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    h2 { font-size: 15px; margin: 0 0 12px; }
-    p.lead { margin: 0 0 20px; color: #6e6e73; }
-    section { background: #fff; border: 1px solid #e3e3e8; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: #6e6e73; }
-    input[type="text"], input[type="number"], select { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1px solid #d2d2d7; border-radius: 8px; font: inherit; background: #fff; color: inherit; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button { padding: 9px 14px; border: 1px solid #d2d2d7; border-radius: 9px; background: #fff; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-    button.primary { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
-    button:disabled { opacity: 0.45; cursor: default; }
-    .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: inherit; }
-    .hint { margin: 8px 0 0; font-size: 13px; color: #6e6e73; }
-    #state { margin: 12px 0 0; padding: 10px 12px; border-radius: 9px; background: #f4f4f7; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
-    #log { height: 260px; overflow: auto; margin: 0; padding: 10px 12px; border-radius: 9px; background: #1d1d1f; color: #e8e8ed; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
-    @media (prefers-color-scheme: dark) {
-      body { background: #111113; color: #f5f5f7; }
-      section { background: #1c1c1e; border-color: #2c2c2e; }
-      input[type="text"], input[type="number"], select, button { background: #2c2c2e; border-color: #3a3a3c; }
-      button.primary { background: #f5f5f7; border-color: #f5f5f7; color: #000; }
-      #state { background: #2c2c2e; }
-    }
+    .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #18181b; }
+    .seg button[aria-pressed="true"] { background: #fff; color: #18181b; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .tab[aria-selected="true"] { color: #fff; border-color: #fff; }
+    pre code .k { color: #c792ea; } pre code .s { color: #c3e88d; } pre code .c { color: #6b7280; }
   </style>
 </head>
-<body>
-<main>
-  <h1>MMPay Browser SDK test page</h1>
-  <p class="lead">Tests the built file <code>./dist/mmpay-sdk.js</code>. Run <code>npm run build</code>, then <code>npm run serve</code> and open <code>http://localhost:5173/test/</code>.</p>
-  <section id="fileWarning" hidden style="border-color: #d93025;">
-    This page was opened as a file. Requests work, but the browser sends a different <code>Origin</code> on the WebSocket than on the ticket request, so the stream is refused and the SDK falls back to polling. Use <code>npm run serve</code> to test the WebSocket.
-  </section>
+<body class="bg-zinc-100 text-zinc-900 antialiased">
+<header class="border-b border-zinc-200 bg-white">
+  <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
+    <div>
+      <h1 class="text-lg font-semibold">MMPay Browser SDK Playground</h1>
+      <p class="text-sm text-zinc-500">Pick a look, copy the code, run a real test against <code>./dist/mmpay-sdk.js</code>.</p>
+    </div>
+    <span id="sdkBadge" class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-500">SDK: checking…</span>
+  </div>
+</header>
 
-  <section>
-    <h2>1. API</h2>
-    <label class="check"><input type="checkbox" id="mock"> Mock API (no server needed, status is set with the buttons in step 4)</label>
-    <div class="grid" style="margin-top: 12px;">
-      <label>Publishable key <input type="text" id="key" placeholder="pk_test_..." autocomplete="off" spellcheck="false"></label>
-      <label>Base URL <input type="text" id="baseUrl" value="https://bbapi.myanmyanpay.com"></label>
-      <label>Transport
-        <select id="transport"><option>auto</option><option>websocket</option><option>polling</option></select>
+<div id="fileWarning" hidden class="mx-auto mt-4 max-w-7xl px-4">
+  <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    Opened as a file: the WebSocket will be refused and the SDK falls back to polling. Run <code>npm run serve</code> and open <code>http://localhost:5173/test/</code>.
+  </div>
+</div>
+
+<main class="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+  <!-- Left: configuration -->
+  <section class="space-y-5">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5">
+      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">Appearance</h2>
+
+      <label class="mb-1 block text-sm font-medium">Theme</label>
+      <div class="seg mb-4 grid grid-cols-3 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-medium text-zinc-500" data-group="theme">
+        <button type="button" data-value="light" class="rounded-lg py-1.5">Light</button>
+        <button type="button" data-value="dark" class="rounded-lg py-1.5">Dark</button>
+        <button type="button" data-value="auto" class="rounded-lg py-1.5">System</button>
+      </div>
+
+      <label class="mb-1 block text-sm font-medium">Card style</label>
+      <div class="seg mb-4 grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-medium text-zinc-500" data-group="style">
+        <button type="button" data-value="solid" class="rounded-lg py-1.5">Solid</button>
+        <button type="button" data-value="translucent" class="rounded-lg py-1.5">Translucent</button>
+      </div>
+
+      <label class="mb-2 block text-sm font-medium">Button color</label>
+      <div class="mb-4 flex flex-wrap items-center gap-2" id="swatches">
+        <button type="button" class="swatch h-8 w-8 rounded-full border border-zinc-300 bg-white text-[10px] text-zinc-400" data-color="">auto</button>
+        <label class="flex h-8 items-center gap-2 rounded-full border border-zinc-300 pl-1 pr-3 text-sm">
+          <input type="color" id="colorPicker" class="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0">
+          <input type="text" id="colorText" placeholder="#DE3163" class="w-20 bg-transparent text-xs outline-none">
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-sm font-medium">Merchant name
+          <input id="merchantName" value="Golden Lotus Tea House" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+        </label>
+        <label class="text-sm font-medium">Language
+          <select id="language" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+            <option value="">Browser default</option><option value="en">English</option><option value="mm">မြန်မာ</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5">
+      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">Payment</h2>
+      <div class="seg mb-4 grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-medium text-zinc-500" data-group="flow">
+        <button type="button" data-value="modal" class="rounded-lg py-1.5">showPaymentModal()</button>
+        <button type="button" data-value="pay" class="rounded-lg py-1.5">pay(orderId)</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-sm font-medium">Amount (MMK)
+          <input id="amount" type="number" min="1000" value="25000" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+        </label>
+        <label class="text-sm font-medium">Timer (minutes)
+          <input id="timeout" type="number" min="1" max="15" value="15" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+        </label>
+        <label class="col-span-2 text-sm font-medium">Order ID
+          <div class="mt-1 flex gap-2">
+            <input id="orderId" class="w-full rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm font-normal">
+            <button type="button" id="btnNewId" class="shrink-0 rounded-lg border border-zinc-300 px-3 text-sm">New</button>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5">
+      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">Connection</h2>
+      <label class="mb-3 flex items-center justify-between gap-3 text-sm font-medium">
+        <span>Mock API <span class="font-normal text-zinc-500">— no server, status set by buttons</span></span>
+        <input type="checkbox" id="mock" class="h-5 w-5 accent-zinc-900">
       </label>
-    </div>
-    <p class="hint">Mock off: every request goes to the Base URL with your <code>pk_test_</code> key, and the log at the bottom shows each HTTP call and WebSocket frame. For a server on your machine use <code>http://localhost:8080</code>. Mock on: nothing leaves the page and status arrives by polling, because the mock has no WebSocket.</p>
-  </section>
-
-  <section>
-    <h2>2. Appearance</h2>
-    <div class="grid">
-      <label>Merchant name <input type="text" id="merchantName" value="Golden Lotus Tea House"></label>
-      <label>Mode
-        <select id="mode"><option>light</option><option>dark</option><option>light-translucent</option><option>dark-translucent</option><option>auto</option></select>
-      </label>
-      <label>Button colour <input type="text" id="color" placeholder="#DE3163"></label>
-      <label>Language option
-        <select id="language"><option value="">(not set)</option><option>en</option><option>mm</option></select>
-      </label>
-      <label>Mock response delay (ms) <input type="number" id="delay" value="1500" min="0" step="100"></label>
-    </div>
-    <p class="hint">Changed settings apply the next time you press a button in step 3. A language picked inside the modal is remembered and wins over the option; use "Forget language" to reset it.</p>
-  </section>
-
-  <section>
-    <h2>3. Payment</h2>
-    <div class="grid">
-      <label>Order ID <input type="text" id="orderId"></label>
-      <label>Amount (MMK) <input type="number" id="amount" value="25000" min="1000"></label>
-    </div>
-    <div class="row" style="margin-top: 12px;">
-      <button class="primary" id="btnShow">showPaymentModal()</button>
-      <button id="btnPay">pay(orderId)</button>
-      <button id="btnNewId">New order ID</button>
-      <button id="btnSpam">Click showPaymentModal() 5x with new IDs</button>
-    </div>
-    <p class="hint">Spam guard: while an order is unfinished, pressing showPaymentModal() again, even with a new order ID or after a page reload, must show the same order and must not create another one. Check "orders created" below.</p>
-    <div id="state"></div>
-  </section>
-
-  <section>
-    <h2>4. Set the order status (mock API only)</h2>
-    <div class="row">
-      <button data-status="SUCCESS">Mark paid</button>
-      <button data-status="FAILED">Mark failed</button>
-      <button data-status="EXPIRED">Mark expired</button>
-      <button data-status="CANCELLED">Mark cancelled</button>
-    </div>
-    <div class="row" style="margin-top: 12px;">
-      <button id="btnClearCache">Forget cached order</button>
-      <button id="btnClearLang">Forget language</button>
-      <button id="btnReload">Reload page (tests auto-resume)</button>
+      <div class="space-y-3" id="realFields">
+        <label class="block text-sm font-medium">Publishable key
+          <input id="key" placeholder="pk_test_…" autocomplete="off" spellcheck="false" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm font-normal">
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-sm font-medium">Base URL
+            <input id="baseUrl" value="https://bbapi.myanmyanpay.com" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+          </label>
+          <label class="text-sm font-medium">Transport
+            <select id="transport" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-normal">
+              <option value="auto">auto</option><option value="websocket">websocket</option><option value="polling">polling</option>
+            </select>
+          </label>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>Log (SDK events, HTTP calls, WebSocket frames)</h2>
-    <pre id="log"></pre>
+  <!-- Right: code + run -->
+  <section class="space-y-5 lg:sticky lg:top-6 lg:self-start">
+    <div class="overflow-hidden rounded-2xl bg-zinc-900 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 px-4">
+        <div class="flex gap-4 text-sm font-medium text-zinc-400" role="tablist">
+          <button type="button" class="tab border-b-2 border-transparent py-3" data-tab="html" role="tab">HTML</button>
+          <button type="button" class="tab border-b-2 border-transparent py-3" data-tab="react" role="tab">React</button>
+          <button type="button" class="tab border-b-2 border-transparent py-3" data-tab="vue" role="tab">Vue</button>
+        </div>
+        <button type="button" id="btnCopy" class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700">Copy</button>
+      </div>
+      <pre class="max-h-[420px] overflow-auto p-4 text-[13px] leading-relaxed text-zinc-100"><code id="code"></code></pre>
+    </div>
+
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnRun" class="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-700">▶ Run test</button>
+        <button type="button" id="btnSpam" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium">Spam test (5×)</button>
+        <button type="button" id="btnReset" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium">Reset state</button>
+        <button type="button" id="btnReload" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium">Reload (auto-resume)</button>
+      </div>
+      <div id="mockButtons" class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-zinc-500">Mock status:</span>
+        <button type="button" data-status="SUCCESS" class="rounded-lg bg-emerald-50 px-3 py-1.5 font-medium text-emerald-700">Paid</button>
+        <button type="button" data-status="FAILED" class="rounded-lg bg-red-50 px-3 py-1.5 font-medium text-red-700">Failed</button>
+        <button type="button" data-status="EXPIRED" class="rounded-lg bg-zinc-100 px-3 py-1.5 font-medium text-zinc-700">Expired</button>
+        <button type="button" data-status="CANCELLED" class="rounded-lg bg-amber-50 px-3 py-1.5 font-medium text-amber-700">Cancelled</button>
+      </div>
+      <div id="state" class="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"></div>
+      <div class="mt-4 flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Log</h3>
+        <button type="button" id="btnClearLog" class="text-xs text-zinc-500 hover:text-zinc-900">Clear</button>
+      </div>
+      <pre id="log" class="mt-2 h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-zinc-950 p-3 font-mono text-[12px] leading-relaxed text-zinc-200"></pre>
+    </div>
   </section>
 </main>
 
 <script>
-  // ---- Network log ----------------------------------------------------
-  // Shows what the built SDK really sends, so the WebSocket can be checked
-  // without opening devtools. Tickets and tokens are not printed.
+  // ---- Network log: shows what the built SDK really sends ---------------
   window.MMPayNetLog = function () { };
   (function () {
     var nativeFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : input.url;
       if (url.indexOf('/xpayments/') === -1) return nativeFetch(input, init);
-      var name = url.split('/xpayments/')[1].split('?')[0];
-      var started = Date.now();
-      return nativeFetch(input, init).then(function (response) {
-        window.MMPayNetLog('HTTP  ' + response.status + '  ' + name + '  ' + (Date.now() - started) + 'ms');
-        return response;
-      }, function (error) {
-        window.MMPayNetLog('HTTP  FAILED  ' + name + '  ' + error.message);
-        throw error;
-      });
+      var name = url.split('/xpayments/')[1].split('?')[0], t = Date.now();
+      return nativeFetch(input, init).then(function (r) {
+        window.MMPayNetLog('http', r.status + ' ' + name + ' ' + (Date.now() - t) + 'ms'); return r;
+      }, function (e) { window.MMPayNetLog('err', 'HTTP failed ' + name + ': ' + e.message); throw e; });
     };
-    var NativeWebSocket = window.WebSocket;
-    if (!NativeWebSocket) return;
-    var LoggedWebSocket = function (url, protocols) {
-      var socket = protocols === undefined ? new NativeWebSocket(url) : new NativeWebSocket(url, protocols);
-      var name = String(url).split('?')[0];
-      window.MMPayNetLog('WS    connecting  ' + name);
-      socket.addEventListener('open', function () { window.MMPayNetLog('WS    open'); });
-      socket.addEventListener('message', function (event) { window.MMPayNetLog('WS    message  ' + event.data); });
-      socket.addEventListener('close', function (event) { window.MMPayNetLog('WS    closed  code ' + event.code + (event.reason ? '  ' + event.reason : '')); });
-      return socket;
+    var Native = window.WebSocket;
+    if (!Native) return;
+    var Logged = function (url, protocols) {
+      var s = protocols === undefined ? new Native(url) : new Native(url, protocols);
+      window.MMPayNetLog('ws', 'connecting ' + String(url).split('?')[0]);
+      s.addEventListener('open', function () { window.MMPayNetLog('ws', 'open'); });
+      s.addEventListener('message', function (e) { window.MMPayNetLog('ws', '← ' + e.data); });
+      s.addEventListener('close', function (e) { window.MMPayNetLog('ws', 'closed ' + e.code + (e.reason ? ' ' + e.reason : '')); });
+      return s;
     };
-    LoggedWebSocket.prototype = NativeWebSocket.prototype;
-    ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (state) { LoggedWebSocket[state] = NativeWebSocket[state]; });
-    window.WebSocket = LoggedWebSocket;
+    Logged.prototype = Native.prototype;
+    ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { Logged[k] = Native[k]; });
+    window.WebSocket = Logged;
   })();
 
-  // ---- Mock API -------------------------------------------------------
-  // Installed before the SDK loads. Orders are kept in sessionStorage so they
-  // survive a reload, the way they would on the real server.
+  // ---- Mock API (orders survive reload via sessionStorage) --------------
   (function () {
-    var realFetch = window.fetch.bind(window);
-    var STORE_KEY = 'mmpay_test_mock_orders';
+    var realFetch = window.fetch;
+    var KEY = 'mmpay_test_mock_orders';
     var QR = '00020101021226580014A000000677010111011500000000000000002150000000000000005204581453031045405250005802MM5911MMPay Store6006Yangon6304ABCD';
-
-    function load() {
-      try { return JSON.parse(sessionStorage.getItem(STORE_KEY)) || {orders: {}, created: 0}; } catch (e) { return {orders: {}, created: 0}; }
-    }
-    function save(db) { sessionStorage.setItem(STORE_KEY, JSON.stringify(db)); }
-    function json(status, body) {
-      return new Response(JSON.stringify(body), {status: status, headers: {'Content-Type': 'application/json'}});
-    }
-    function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
-
+    function load() { try { return JSON.parse(sessionStorage.getItem(KEY)) || {orders: {}, created: 0}; } catch (e) { return {orders: {}, created: 0}; } }
+    function save(db) { sessionStorage.setItem(KEY, JSON.stringify(db)); }
+    function json(status, body) { return new Response(JSON.stringify(body), {status: status, headers: {'Content-Type': 'application/json'}}); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     window.MMPayMock = {
       enabled: function () { return document.getElementById('mock').checked; },
       db: load,
       setStatus: function (status) {
-        var db = load();
-        var changed = [];
-        Object.keys(db.orders).forEach(function (id) {
-          if (db.orders[id].status === 'PENDING') { db.orders[id].status = status; changed.push(id); }
-        });
-        save(db);
-        return changed;
+        var db = load(), changed = [];
+        Object.keys(db.orders).forEach(function (id) { if (db.orders[id].status === 'PENDING') { db.orders[id].status = status; changed.push(id); } });
+        save(db); return changed;
       },
-      reset: function () { sessionStorage.removeItem(STORE_KEY); }
+      reset: function () { sessionStorage.removeItem(KEY); }
     };
-
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : input.url;
       if (!window.MMPayMock.enabled() || url.indexOf('/xpayments/') === -1) return realFetch(input, init);
-      var body = {};
-      try { body = JSON.parse((init && init.body) || '{}'); } catch (e) { }
-      var endpoint = url.split('/xpayments/')[1].replace(/^(sandbox|production)-/, '');
-      var delay = Number(document.getElementById('delay').value) || 0;
-      var db = load();
-      var order = db.orders[body.orderId];
-
-      if (endpoint === 'token-request') return wait(delay / 3).then(function () { return json(200, {token: 'mock-token'}); });
-      if (endpoint === 'payment-stream-ticket') return Promise.resolve(json(404, {error: 'Not Found', message: 'Route not found'}));
-      if (endpoint === 'payment-polling') {
-        return Promise.resolve(order ? json(200, order) : json(404, {success: false, message: 'Order Not Found'}));
-      }
-      if (endpoint === 'payment-cancel') {
+      var body = {}; try { body = JSON.parse((init && init.body) || '{}'); } catch (e) { }
+      var ep = url.split('/xpayments/')[1].replace(/^(sandbox|production)-/, '');
+      var db = load(), order = db.orders[body.orderId];
+      if (ep === 'token-request') return wait(300).then(function () { return json(200, {token: 'mock-token'}); });
+      if (ep === 'payment-stream-ticket') return Promise.resolve(json(404, {error: 'Not Found'}));
+      if (ep === 'payment-polling') return Promise.resolve(order ? json(200, order) : json(404, {success: false, message: 'Order Not Found'}));
+      if (ep === 'payment-cancel') {
         if (!order || order.status !== 'PENDING') return Promise.resolve(json(404, {success: false, message: 'Order Not Found'}));
-        order.status = 'CANCELLED';
-        save(db);
-        return wait(delay / 3).then(function () { return json(200, order); });
+        order.status = 'CANCELLED'; save(db); return Promise.resolve(json(200, order));
       }
-      if (endpoint === 'payment-show') {
-        return wait(delay).then(function () {
-          return order ? json(200, Object.assign({createdAt: new Date().toISOString()}, order)) : json(404, {success: false, message: 'Order Not Found'});
-        });
-      }
-      if (endpoint === 'payment-create') {
-        return wait(delay).then(function () {
-          var fresh = load();
-          var existing = fresh.orders[body.orderId];
-          if (existing && existing.status !== 'PENDING') {
-            return json(500, {success: false, message: 'Order already ' + existing.status.toLowerCase()});
-          }
-          if (existing) return json(200, existing); // same as the server: pending order is returned, not re-created
-          var ref = 'MMQR' + String(Date.now()).slice(-10);
-          fresh.orders[body.orderId] = {orderId: body.orderId, amount: body.amount, currency: 'MMK', status: 'PENDING', vendorQrRefId: ref, transactionRefId: ref, qr: QR};
-          fresh.created++;
-          save(fresh);
-          return json(201, fresh.orders[body.orderId]);
-        });
-      }
+      if (ep === 'payment-show') return wait(900).then(function () { return order ? json(200, Object.assign({createdAt: new Date().toISOString()}, order)) : json(404, {success: false, message: 'Order Not Found'}); });
+      if (ep === 'payment-create') return wait(1200).then(function () {
+        var fresh = load(), existing = fresh.orders[body.orderId];
+        if (existing && existing.status !== 'PENDING') return json(500, {success: false, message: 'Order already ' + existing.status.toLowerCase()});
+        if (existing) return json(200, existing);
+        var ref = 'MMQR' + String(Date.now()).slice(-10);
+        fresh.orders[body.orderId] = {orderId: body.orderId, amount: body.amount, currency: 'MMK', status: 'PENDING', vendorQrRefId: ref, transactionRefId: ref, qr: QR};
+        fresh.created++; save(fresh); return json(201, fresh.orders[body.orderId]);
+      });
       return Promise.resolve(json(404, {error: 'Not Found'}));
     };
   })();
@@ -224,136 +231,246 @@
 <script src="./dist/mmpay-sdk.js"></script>
 <script>
   var $ = function (id) { return document.getElementById(id); };
-  var FORM_KEY = 'mmpay_test_form_v2';
-  var FIELDS = ['key', 'baseUrl', 'transport', 'merchantName', 'mode', 'color', 'language', 'delay', 'amount'];
-  var sdk = null;
-  var sdkSignature = '';
+  var FORM_KEY = 'mmpay_playground_v1';
+  var state = {theme: 'light', style: 'solid', flow: 'modal', tab: 'html', color: ''};
+  var PRESETS = ['#DE3163', '#2563EB', '#16A34A', '#7C3AED', '#EA580C', '#0F172A'];
+  var FIELDS = ['merchantName', 'language', 'amount', 'timeout', 'key', 'baseUrl', 'transport'];
+  var sdk = null, sdkSignature = '';
 
-  function log(message, data) {
-    var time = new Date().toTimeString().slice(0, 8);
-    $('log').textContent += time + '  ' + message + (data !== undefined ? '  ' + JSON.stringify(data) : '') + '\n';
-    $('log').scrollTop = $('log').scrollHeight;
+  // ---- Log ---------------------------------------------------------------
+  var TAG = {http: 'text-sky-400', ws: 'text-violet-400', event: 'text-emerald-400', call: 'text-zinc-400', err: 'text-red-400', mock: 'text-amber-400'};
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function log(kind, msg) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="text-zinc-600">' + new Date().toTimeString().slice(0, 8) + '</span> <span class="' + (TAG[kind] || '') + '">' + kind.toUpperCase().padEnd(5) + '</span> ' + esc(msg);
+    $('log').appendChild(line); $('log').scrollTop = $('log').scrollHeight;
   }
-  window.MMPayNetLog = function (line) { log(line); };
-  function syncMockControls() {
-    var on = window.MMPayMock.enabled();
-    Array.prototype.forEach.call(document.querySelectorAll('[data-status]'), function (button) { button.disabled = !on; });
+  window.MMPayNetLog = log;
+
+  // ---- Derived options -----------------------------------------------------
+  function mode() {
+    if (state.theme === 'auto') return 'auto';
+    return state.theme + (state.style === 'translucent' ? '-translucent' : '');
   }
-  function newOrderId() { $('orderId').value = 'TEST-' + Date.now(); }
-  function saveForm() {
-    var values = {mock: $('mock').checked};
-    FIELDS.forEach(function (id) { values[id] = $(id).value; });
-    localStorage.setItem(FORM_KEY, JSON.stringify(values));
+  function options() {
+    var o = {merchantName: $('merchantName').value.trim() || undefined};
+    if ($('language').value) o.language = $('language').value;
+    var minutes = Number($('timeout').value);
+    if (minutes && minutes < 15) o.timeoutSeconds = Math.max(1, Math.round(minutes)) * 60;
+    if (!$('mock').checked) {
+      if ($('baseUrl').value.trim() && $('baseUrl').value.trim() !== 'https://bbapi.myanmyanpay.com') o.baseUrl = $('baseUrl').value.trim();
+      if ($('transport').value !== 'auto') o.transport = $('transport').value;
+    }
+    var design = {};
+    if (mode() !== 'light') design.mode = mode();
+    if (state.color) design.color = state.color;
+    if (Object.keys(design).length) o.design = design;
+    return o;
   }
-  function restoreForm() {
+
+  // ---- Code generation ----------------------------------------------------
+  function objectLiteral(obj, indent) {
+    var pad = new Array(indent + 1).join(' ');
+    var lines = Object.keys(obj).filter(function (k) { return obj[k] !== undefined; }).map(function (k) {
+      var v = obj[k];
+      var val = typeof v === 'object' ? objectLiteral(v, indent + 2) : (typeof v === 'string' ? "'" + v.replace(/'/g, "\\'") + "'" : String(v));
+      return pad + '  ' + k + ': ' + val;
+    });
+    return lines.length ? '{\n' + lines.join(',\n') + '\n' + pad + '}' : '{}';
+  }
+  function snippet() {
+    var key = $('key').value.trim() || 'pk_test_YOUR_KEY';
+    var opts = objectLiteral(options(), 0);
+    var amount = Number($('amount').value) || 25000;
+    var call = state.flow === 'modal'
+      ? 'mmpay.showPaymentModal({ orderId, amount: ' + amount + ' }, onResult);'
+      : 'mmpay.pay(orderId, onResult); // order created on your backend first';
+    var handler = [
+      'function onResult(result) {',
+      "  if (result.success) console.log('Paid', result.orderId, result.vendorQrRefId);",
+      "  if (result.cancelled || result.expired || result.failed) console.log('Not paid', result);",
+      '}'
+    ].join('\n');
+    if (state.tab === 'html') return [
+      '<script src="https://cdn.jsdelivr.net/npm/@mmpay/browser@1.3.0/dist/mmpay-sdk.js"><\/script>',
+      '<button id="pay">Pay with MMQR</button>',
+      '<script>',
+      "  const mmpay = new MMPaySDK('" + key + "', " + opts.replace(/\n/g, '\n  ') + ');',
+      '',
+      '  ' + handler.replace(/\n/g, '\n  '),
+      '',
+      "  document.getElementById('pay').onclick = () => {",
+      "    const orderId = 'ORD-' + Date.now();",
+      '    ' + call,
+      '  };',
+      '<\/script>'
+    ].join('\n');
+    if (state.tab === 'react') return [
+      "import { useMemo } from 'react';",
+      "import { MMPaySDK } from '@mmpay/browser';",
+      '',
+      handler,
+      '',
+      'export function PayButton() {',
+      "  const mmpay = useMemo(() => new MMPaySDK('" + key + "', " + opts.replace(/\n/g, '\n  ') + '), []);',
+      '',
+      '  const pay = () => {',
+      "    const orderId = 'ORD-' + Date.now();",
+      '    ' + call,
+      '  };',
+      '',
+      '  return <button onClick={pay}>Pay with MMQR</button>;',
+      '}'
+    ].join('\n');
+    return [
+      '<script setup>',
+      "import { MMPaySDK } from '@mmpay/browser';",
+      '',
+      "const mmpay = new MMPaySDK('" + key + "', " + opts + ');',
+      '',
+      handler,
+      '',
+      'function pay() {',
+      "  const orderId = 'ORD-' + Date.now();",
+      '  ' + call,
+      '}',
+      '<\/script>',
+      '',
+      '<template>',
+      '  <button @click="pay">Pay with MMQR</button>',
+      '</template>'
+    ].join('\n');
+  }
+  function highlight(src) {
+    return esc(src)
+      .replace(/(^|[ \t;])(\/\/[^\n]*)/gm, '$1<span class="c">$2</span>')
+      .replace(/(&#39;[^&\n]*?&#39;)/g, '<span class="s">$1</span>')
+      .replace(/\b(const|new|function|return|import|from|export|if)\b/g, '<span class="k">$1</span>');
+  }
+  function render() {
+    document.querySelectorAll('.seg').forEach(function (g) {
+      g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(state[g.dataset.group] === b.dataset.value)); });
+    });
+    document.querySelector('[data-group="style"]').classList.toggle('opacity-40', state.theme === 'auto');
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.tab === state.tab)); });
+    document.querySelectorAll('.swatch').forEach(function (s) { s.setAttribute('aria-pressed', String((s.dataset.color || '') === state.color)); });
+    if (document.activeElement !== $('colorText')) $('colorText').value = state.color;
+    if (/^#[0-9a-f]{6}$/i.test(state.color)) $('colorPicker').value = state.color;
+    var mock = $('mock').checked;
+    $('realFields').classList.toggle('opacity-40', mock);
+    $('mockButtons').style.display = mock ? '' : 'none';
+    $('code').innerHTML = highlight(snippet());
+    save();
+  }
+
+  // ---- Persistence ----------------------------------------------------------
+  function save() {
+    var v = {state: state, mock: $('mock').checked};
+    FIELDS.forEach(function (id) { v[id] = $(id).value; });
+    try { localStorage.setItem(FORM_KEY, JSON.stringify(v)); } catch (e) { }
+  }
+  function restore() {
     try {
-      var values = JSON.parse(localStorage.getItem(FORM_KEY)) || {};
-      FIELDS.forEach(function (id) { if (values[id] !== undefined) $(id).value = values[id]; });
-      if (values.mock !== undefined) $('mock').checked = values.mock;
+      var v = JSON.parse(localStorage.getItem(FORM_KEY)); if (!v) return;
+      Object.assign(state, v.state || {});
+      FIELDS.forEach(function (id) { if (v[id] !== undefined) $(id).value = v[id]; });
+      $('mock').checked = !!v.mock;
     } catch (e) { }
   }
+
+  // ---- Status panel ----------------------------------------------------------
   function refreshState() {
-    var cached = null;
-    try { cached = JSON.parse(localStorage.getItem('mmpay_pending_tx')); } catch (e) { }
-    var db = window.MMPayMock.db();
-    var lines = [
-      'cached unfinished order : ' + (cached ? cached.payload.orderId + ' (' + Math.max(0, Math.round((cached.expireAt - Date.now()) / 1000)) + 's left)' : 'none'),
-      'remembered language     : ' + (localStorage.getItem('mmpay_lang') || 'none')
+    var cached = null; try { cached = JSON.parse(localStorage.getItem('mmpay_pending_tx')); } catch (e) { }
+    var cells = [
+      ['Unfinished order', cached ? cached.payload.orderId : '—'],
+      ['Time left', cached ? Math.max(0, Math.round((cached.expireAt - Date.now()) / 1000)) + 's' : '—'],
+      ['Language saved', localStorage.getItem('mmpay_lang') || '—']
     ];
-    if (window.MMPayMock.enabled()) {
-      lines.push('mock: orders created    : ' + db.created);
-      lines.push('mock: orders            : ' + (Object.keys(db.orders).map(function (id) { return id + '=' + db.orders[id].status; }).join(', ') || 'none'));
-    }
-    $('state').textContent = lines.join('\n');
+    if ($('mock').checked) cells.push(['Mock orders created', String(window.MMPayMock.db().created)]);
+    $('state').innerHTML = cells.map(function (c) {
+      return '<div class="rounded-lg bg-zinc-50 p-2"><div class="text-zinc-500">' + c[0] + '</div><div class="truncate font-mono font-medium">' + esc(c[1]) + '</div></div>';
+    }).join('');
   }
-  function createSdk() {
-    saveForm();
-    if (!window.MMPayMock.enabled() && $('key').value.trim().indexOf('pk_test_') !== 0) {
-      log('ERROR  Enter your pk_test_ publishable key in step 1 (or turn the mock API on).');
-      return null;
-    }
-    if (typeof MMPaySDK !== 'function') {
-      log('ERROR  ./dist/mmpay-sdk.js is missing. Run "npm run build" in the SDK folder.');
-      return null;
-    }
-    // One instance per configuration, like a real checkout page. A new one is
-    // only made when a setting changed.
-    var signature = ['key', 'baseUrl', 'transport', 'merchantName', 'mode', 'color', 'language'].map(function (id) { return $(id).value; }).join('|');
-    if (sdk && signature === sdkSignature) return sdk;
-    sdkSignature = signature;
-    sdk = new MMPaySDK($('key').value.trim() || 'pk_test_mock', {
-      baseUrl: $('baseUrl').value.trim() || undefined,
-      merchantName: $('merchantName').value,
-      transport: $('transport').value,
-      language: $('language').value || undefined,
-      pollInterval: 2000,
-      design: {mode: $('mode').value, color: $('color').value.trim() || undefined}
-    });
+
+  // ---- Running the SDK -------------------------------------------------------
+  function getSdk() {
+    if (typeof MMPaySDK !== 'function') { log('err', './dist/mmpay-sdk.js missing — run npm run build'); return null; }
+    var key = $('key').value.trim();
+    if (!$('mock').checked && key.indexOf('pk_test_') !== 0) { log('err', 'Enter a pk_test_ key, or turn on the mock API'); return null; }
+    var o = options();
+    if ($('mock').checked) o.baseUrl = location.origin;
+    o.pollInterval = 2000;
+    var sig = JSON.stringify([key, o]);
+    if (!sdk || sig !== sdkSignature) { sdk = new MMPaySDK(key || 'pk_test_mock', o); sdkSignature = sig; }
     return sdk;
   }
-  function onEvent(source) {
-    return function (result) {
-      var flags = Object.keys(result).filter(function (key) { return result[key] === true; });
-      log('EVENT ' + source + ': ' + (flags.join(', ') || '(none)'), {orderId: result.orderId, amount: result.amount, vendorQrRefId: result.vendorQrRefId});
-      refreshState();
-    };
+  function onResult(result) {
+    var flags = Object.keys(result).filter(function (k) { return result[k] === true; });
+    log('event', (flags.join(', ') || 'none') + ' ' + JSON.stringify({orderId: result.orderId, amount: result.amount, ref: result.vendorQrRefId}));
+    refreshState();
   }
-  function show() {
-    if (!createSdk()) return;
-    var params = {orderId: $('orderId').value.trim(), amount: Number($('amount').value)};
-    log('CALL  showPaymentModal', params);
-    sdk.showPaymentModal(params, onEvent('showPaymentModal'));
+  function run() {
+    var s = getSdk(); if (!s) return;
+    var orderId = $('orderId').value.trim();
+    if (state.flow === 'modal') {
+      var params = {orderId: orderId, amount: Number($('amount').value)};
+      log('call', 'showPaymentModal ' + JSON.stringify(params));
+      s.showPaymentModal(params, onResult);
+    } else {
+      log('call', 'pay ' + orderId);
+      s.pay(orderId, onResult);
+    }
   }
+  function newOrderId() { $('orderId').value = 'TEST-' + Date.now(); }
 
-  $('btnShow').onclick = show;
-  $('btnPay').onclick = function () {
-    if (!createSdk()) return;
-    log('CALL  pay', $('orderId').value.trim());
-    sdk.pay($('orderId').value.trim(), onEvent('pay'));
-  };
-  $('btnNewId').onclick = newOrderId;
-  $('btnSpam').onclick = function () {
-    var count = 0;
-    var timer = setInterval(function () {
-      newOrderId();
-      show();
-      if (++count >= 5) clearInterval(timer);
-    }, 700);
-  };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-status]'), function (button) {
-    button.onclick = function () {
-      var status = button.getAttribute('data-status');
-      var changed = window.MMPayMock.setStatus(status);
-      log('MOCK  set ' + status, changed.length ? changed : 'no pending order');
-      refreshState();
-    };
+  // ---- Wiring ------------------------------------------------------------------
+  PRESETS.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch h-8 w-8 rounded-full'; b.style.background = c; b.dataset.color = c; b.title = c;
+    $('swatches').insertBefore(b, $('swatches').lastElementChild);
   });
-  $('btnClearCache').onclick = function () {
-    localStorage.removeItem('mmpay_pending_tx');
-    window.MMPayMock.reset();
-    log('Forgot the cached order and the mock orders');
-    refreshState();
+  $('swatches').addEventListener('click', function (e) {
+    var b = e.target.closest('.swatch'); if (!b) return;
+    state.color = b.dataset.color || ''; render();
+  });
+  $('colorPicker').addEventListener('input', function () { state.color = this.value.toUpperCase(); render(); });
+  $('colorText').addEventListener('input', function () { state.color = this.value.trim(); render(); });
+  document.querySelectorAll('.seg').forEach(function (g) {
+    g.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state[g.dataset.group] = b.dataset.value; render(); } });
+  });
+  document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { state.tab = t.dataset.tab; render(); }; });
+  FIELDS.concat(['mock']).forEach(function (id) { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+  $('btnCopy').onclick = function () {
+    var done = function () { $('btnCopy').textContent = 'Copied ✓'; setTimeout(function () { $('btnCopy').textContent = 'Copy'; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(snippet()).then(done);
+    else { var t = document.createElement('textarea'); t.value = snippet(); document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
   };
-  $('btnClearLang').onclick = function () {
-    localStorage.removeItem('mmpay_lang');
-    log('Forgot the remembered language');
-    refreshState();
+  $('btnRun').onclick = run;
+  $('btnNewId').onclick = function () { newOrderId(); };
+  $('btnSpam').onclick = function () {
+    log('call', 'spam: 5 calls with new order IDs — only one order should be created');
+    var n = 0, timer = setInterval(function () { newOrderId(); run(); if (++n >= 5) clearInterval(timer); }, 700);
   };
-  $('btnReload').onclick = function () { saveForm(); location.reload(); };
-  $('mock').onchange = function () { saveForm(); syncMockControls(); refreshState(); };
+  $('btnReset').onclick = function () {
+    localStorage.removeItem('mmpay_pending_tx'); localStorage.removeItem('mmpay_lang'); window.MMPayMock.reset();
+    log('mock', 'cleared cached order, saved language and mock orders'); refreshState();
+  };
+  $('btnReload').onclick = function () { save(); location.reload(); };
+  $('btnClearLog').onclick = function () { $('log').textContent = ''; };
+  document.querySelectorAll('[data-status]').forEach(function (b) {
+    b.onclick = function () { var c = window.MMPayMock.setStatus(b.dataset.status); log('mock', 'set ' + b.dataset.status + ' → ' + (c.join(', ') || 'no pending order')); refreshState(); };
+  });
 
-  restoreForm();
-  syncMockControls();
-  if (location.protocol === 'file:') $('fileWarning').hidden = false;
+  restore();
   newOrderId();
+  render();
   refreshState();
   setInterval(refreshState, 1000);
-  if (localStorage.getItem('mmpay_pending_tx')) {
-    // Same as a merchant page that creates the SDK on load: an unfinished
-    // order reopens on its own.
-    log('Unfinished order found in cache, creating the SDK to auto-resume it');
-    createSdk();
-  }
+  if (location.protocol === 'file:') $('fileWarning').hidden = false;
+  var ok = typeof MMPaySDK === 'function';
+  $('sdkBadge').textContent = ok ? 'SDK loaded ✓' : 'SDK missing — npm run build';
+  $('sdkBadge').className = 'rounded-full px-3 py-1 text-xs font-medium ' + (ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700');
+  if (ok && localStorage.getItem('mmpay_pending_tx')) { log('call', 'unfinished order in cache — SDK auto-resumes it'); getSdk(); }
 </script>
 </body>
 </html>
