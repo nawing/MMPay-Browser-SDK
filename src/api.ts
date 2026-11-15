@@ -8,8 +8,22 @@ import {
   IPaymentShowRequestParams,
   IPaymentShowResponse,
   IPollingRequest,
-  IPollingResponse
+  IPollingResponse,
+  IStreamTicketResponse
 } from './types';
+
+const REQUEST_TIMEOUT_MS = 20000;
+
+export class MMPayApiError extends Error {
+  public status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'MMPayApiError';
+    this.status = status;
+    Object.setPrototypeOf(this, MMPayApiError.prototype);
+  }
+}
 
 export class MMPayAPI {
   private baseUrl: string;
@@ -18,7 +32,7 @@ export class MMPayAPI {
   private tokenKey: string | null = null;
 
   constructor(baseUrl: string, environment: 'sandbox' | 'production', publishableKey: string) {
-    this.baseUrl = baseUrl;
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.environment = environment;
     this.publishableKey = publishableKey;
   }
@@ -39,16 +53,31 @@ export class MMPayAPI {
     if (this.tokenKey) {
       headers['X-MMPay-Btoken'] = this.tokenKey;
     }
-    const response = await fetch(`${this.baseUrl}${endpoint}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(data)
-    });
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`API Error (${response.status}): ${response.statusText}. Details: ${errorText}`);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : undefined;
+    try {
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(data),
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new MMPayApiError(
+          `API Error (${response.status}): ${response.statusText}. Details: ${errorText}`,
+          response.status
+        );
+      }
+      return await response.json() as T;
+    } catch (error: any) {
+      if (error && error.name === 'AbortError') {
+        throw new MMPayApiError('Request timed out. Please check your connection.', 0);
+      }
+      throw error;
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
     }
-    return response.json() as Promise<T>;
   }
 
   public async createToken(payload: ICreateTokenRequestParams): Promise<ICreateTokenResponse> {
@@ -74,5 +103,19 @@ export class MMPayAPI {
   public async pollPayment(payload: IPollingRequest): Promise<IPollingResponse> {
     const endpoint = `/xpayments/${this.environment}-payment-polling`;
     return this.call<IPollingResponse>(endpoint, payload);
+  }
+
+  /**
+   * A WebSocket handshake cannot carry the publishable key or session token,
+   * so the authenticated API issues a short-lived, single-use ticket for it.
+   */
+  public async createStreamTicket(payload: IPollingRequest): Promise<IStreamTicketResponse> {
+    const endpoint = `/xpayments/${this.environment}-payment-stream-ticket`;
+    return this.call<IStreamTicketResponse>(endpoint, payload);
+  }
+
+  public getStreamUrl(ticket: string): string {
+    const socketBase = this.baseUrl.replace(/^http/i, 'ws');
+    return `${socketBase}/xpayments/${this.environment}-payment-stream?ticket=${encodeURIComponent(ticket)}`;
   }
 }

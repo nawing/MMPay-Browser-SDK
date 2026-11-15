@@ -1,12 +1,33 @@
+export type MMPayLanguage = 'en' | 'mm';
+export type MMPayTransport = 'auto' | 'websocket' | 'polling';
+export type MMPayTerminalStatus = 'SUCCESS' | 'FAILED' | 'EXPIRED' | 'CANCELLED';
 export interface IDesignOptions {
-    mode?: 'light' | 'dark' | 'light-translucent' | 'dark-translucent';
+    mode?: 'light' | 'dark' | 'light-translucent' | 'dark-translucent' | 'auto';
     color?: string;
 }
 export interface SDKOptions {
     baseUrl?: string;
     environment?: 'sandbox' | 'production';
     merchantName?: string;
+    /**
+     * Interval of the HTTP polling fallback, in milliseconds.
+     */
     pollInterval?: number;
+    /**
+     * How payment status reaches the browser. `auto` (default) uses a WebSocket
+     * and falls back to HTTP polling when a socket cannot be established.
+     */
+    transport?: MMPayTransport;
+    /**
+     * Seconds the shopper has to pay before the modal shows "Expired".
+     * Default and maximum: 900 (15 minutes). Minimum: 60.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Language the modal opens in. The shopper can still switch, and their
+     * choice is remembered.
+     */
+    language?: MMPayLanguage | 'my';
     design?: IDesignOptions;
 }
 export interface ICreateTokenRequestParams {
@@ -60,8 +81,13 @@ export interface IPollingRequest {
 export interface IPollingResponse {
     status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED' | 'CANCELLED' | 'EXPIRED';
     vendorQrRefId?: string;
+    transactionRefId?: string;
     orderId?: string;
     amount?: number;
+}
+export interface IStreamTicketResponse {
+    ticket: string;
+    expiresIn: number;
 }
 export interface IModalEventResult {
     success?: boolean;

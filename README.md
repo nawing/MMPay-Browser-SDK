@@ -34,6 +34,49 @@ const MMPayApp = new MMPaySDK('pk_live_YOUR_KEY', {
 
 ---
 
+**All options**
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `merchantName` | `'MyanMyanPay'` | Name shown above the amount. |
+| `language` | browser language | `'en'` or `'mm'`. Language the modal opens in. If the shopper switches language in the modal, their choice is remembered and wins on the next visit. |
+| `transport` | `'auto'` | How payment status reaches the browser. `'auto'` uses a WebSocket and falls back to HTTP polling if a socket cannot be opened. `'polling'` never opens a socket. `'websocket'` keeps retrying the socket instead of falling back after connection drops. |
+| `timeoutSeconds` | `900` | Seconds the shopper has to pay before the modal shows Expired. 15 minutes by default, which is also the maximum; minimum 60. |
+| `pollInterval` | `5000` | Interval of the polling fallback in milliseconds (minimum 2000). |
+| `design.mode` | `'light'` | `light`, `dark`, `light-translucent`, `dark-translucent`, or `auto` to follow the shopper's system theme. |
+| `design.color` | none | Colour of the main button, as a hex code, a CSS colour name, or `rgb()` / `hsl()`. |
+| `baseUrl` | MyanMyanPay API | API base URL. The WebSocket URL is derived from it (`https` becomes `wss`). |
+
+**Changing the language from your page**
+
+```javascript
+MMPayApp.setLanguage('mm'); // 'en' | 'mm', works while the modal is open
+MMPayApp.getLanguage();
+```
+
+**Realtime status (1.3.0+)**
+
+Payment status is pushed over a WebSocket, so the success screen appears about a second after the shopper pays. Nothing changes in how you call `pay()` or `showPaymentModal()`. When the shopper comes back from their banking app, the status is re-checked immediately, and a dropped connection reconnects on its own.
+
+**One unfinished order at a time (1.3.0+)**
+
+While the shopper has an order that is not paid, cancelled or expired, `showPaymentModal()` does not create another one. It shows the unfinished order again, also after a page reload or when called with a different `orderId`, and the `created` event carries the `orderId` of the order that is actually on screen. A new order is created once the previous one is finished or the shopper stops it.
+
+A manual test page is in `test/index.html` (run `npm run build` first). It has a built-in mock API, so it works without a server.
+
+If your site sends a Content-Security-Policy header, allow:
+
+| Directive | Value |
+| :--- | :--- |
+| `connect-src` | `https://bbapi.myanmyanpay.com wss://bbapi.myanmyanpay.com` |
+| `script-src` | `https://cdnjs.cloudflare.com https://cdn.jsdelivr.net` (QR renderer, loaded with Subresource Integrity) |
+| `img-src` | `https://motephoe.com` |
+| `style-src` / `font-src` | `https://fonts.googleapis.com` / `https://fonts.gstatic.com` (Burmese font) |
+
+The modal renders inside a shadow root and no longer uses inline event handlers or global functions on `window`.
+
+---
+
 ## 3: 🚀 Making Payments
 
 ##### Approach 1 [Browser Site Order Creation] `showPaymentModal()`
