@@ -134,13 +134,13 @@ Do this at your backend to verify source of truth. If there are any payload mani
 
 ```typescript
 // Example of callback handling in the backend
-import { MMPaySDK } from 'mmpay-node-sdk';
+import { MMPaySDK } from '@mmpay/sdk';
 
 const MMPay = new MMPaySDK({
   appId: "MMxxxxxxx",
   publishableKey: "pk_live_abcxxxxx",
   secretKey: "sk_live_abcxxxxx",
-  apiBaseUrl: "https://xxxxxx"
+  apiBaseUrl: "https://ezapi.myanmyanpay.com"
 })
 
 MMPay
@@ -183,18 +183,18 @@ pay(orderId: string, onComplete: Function ): Promise<void>
 Do this at your backend server, it is important to create a source of truth in this manner.
 
 ```bash
-npm install mmpay-node-sdk --save
+npm install @mmpay/sdk --save
 ```
 
 **Backend Integration**
 ```typescript
-import { MMPaySDK } from 'mmpay-node-sdk';
+import { MMPaySDK } from '@mmpay/sdk';
 
 const MMPay = new MMPaySDK({
   appId: "MMxxxxxxx",
   publishableKey: "pk_live_abcxxxxx",
   secretKey: "sk_live_abcxxxxx",
-  apiBaseUrl: "https://xxxxxx"
+  apiBaseUrl: "https://ezapi.myanmyanpay.com"
 })
 
 const { qr, orderId } = await MMPay.pay({ amount, orderId });
@@ -441,7 +441,7 @@ onMounted(() => {
     }
 
     mmpay.value = new MMPaySDK('pk_test_123', {
-        baseUrl: 'https://xxx.myanmyanpay.com',
+        baseUrl: 'https://bbapi.myanmyanpay.com',
         merchantName: 'Test Shop',
         design: {
             mode: 'light', // dark | dark-translucent | light | light-translucent
