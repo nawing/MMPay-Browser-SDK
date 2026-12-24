@@ -487,4 +487,4 @@ const handlePayment = () => {
 
 ## License
 
-MIT
+[MIT](LICENSE)
